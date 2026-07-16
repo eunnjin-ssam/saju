@@ -6,6 +6,7 @@ import { calculateSaju, SajuResult } from "@/lib/saju/calculate";
 import { BRANCH_ANIMAL, BRANCH_ELEMENT, Pillar, STEM_ELEMENT } from "@/lib/saju/constants";
 import { getTenGod } from "@/lib/saju/tenGods";
 import SajuChat from "./SajuChat";
+import SajuDetails from "./SajuDetails";
 
 const PILLAR_LABELS: { key: keyof Pick<SajuResult, "year" | "month" | "day" | "hour">; label: string }[] = [
   { key: "year", label: "년주" },
@@ -183,6 +184,10 @@ export default function SajuForm() {
               <PillarCard key={key} label={label} pillar={saju[key]} dayStem={saju.day.stem} />
             ))}
           </div>
+
+          {submitted && (
+            <SajuDetails saju={saju} date={submitted.date} time={submitted.time} gender={submitted.gender} />
+          )}
 
           <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
             {interpretation ? (

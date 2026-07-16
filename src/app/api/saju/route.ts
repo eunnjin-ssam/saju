@@ -21,10 +21,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "date는 YYYY-MM-DD, time은 HH:mm 형식이어야 합니다." }, { status: 400 });
   }
 
-  const saju = calculateSaju({ date: body.date, time: body.time });
-  const ctx = buildSajuPromptContext(saju, body.name, body.gender);
+  const birth = { date: body.date, time: body.time };
+  const saju = calculateSaju(birth);
+  const ctx = buildSajuPromptContext(saju, birth, body.name, body.gender);
 
-  const prompt = `당신은 사주명리학 해설가입니다. 아래는 이미 정확히 계산이 끝난 사주 데이터입니다. 반드시 이 데이터에 근거해서만 해석하고, 데이터에 없는 내용은 절대로 지어내지 마세요.
+  const prompt = `당신은 사주명리학 해설가입니다. 아래는 이미 정확히 계산이 끝난 사주 데이터입니다. 반드시 이 데이터에 근거해서만 해석하고, 데이터에 없는 내용은 절대로 지어내지 마세요. 이 해석을 처음 읽는 사람은 명리학 용어를 전혀 모른다고 가정하고, 어려운 용어가 나올 때마다 쉬운 말로 풀어서 설명하세요.
 
 [의뢰인 정보]
 이름: ${ctx.nameText}
@@ -40,12 +41,37 @@ ${ctx.elementSummary}
 [이번 사주에 나타난 십성과 그 의미 — 명리학의 표준 정의, 이 범위 내에서만 서술]
 ${ctx.tenGodMeaningsUsed}
 
+[신강/신약 — 이미 계산 완료]
+${ctx.strengthDescription}
+
+[용신 후보 — 이미 계산 완료]
+${ctx.yongsinDescription}
+
+[신살/길성 — 이미 계산 완료]
+${ctx.sinsalDescription}
+
+[대운 — 이미 계산 완료]
+${ctx.greatLuckDescription}
+
+[올해 세운 — 이미 계산 완료]
+${ctx.currentYearFortuneDescription}
+
 ${SAJU_GROUNDING_RULES}
 
 [작성 지침]
-- 아래 순서로 마크다운 소제목(##)을 사용해 작성하세요: 1) 사주 개요 2) 성격과 기질(십성 근거 명시) 3) 오행 균형 4) 애정운(십성 근거 명시) 5) 재물운(십성 근거 명시) 6) 직업/진로운(십성 근거 명시) 7) 총평 및 조언
-- 각 항목에서 어떤 십성 또는 오행 데이터에 근거했는지 자연스럽게 문장에 드러내세요 (예: "정재가 있어 ~").
-- 전체 분량은 800~1200자 내외로 작성하세요.`;
+- 아래 순서로 마크다운 소제목(##)을 사용해 작성하세요:
+  1) 사주 개요 (네 기둥과 일간 소개)
+  2) 성격과 기질 (십성 근거 명시, 용어 풀이 포함)
+  3) 오행 균형
+  4) 신강/신약 (지수와 의미를 쉽게 설명)
+  5) 용신 (개념을 쉽게 설명하고 후보 오행 안내)
+  6) 신살/길성 (있는 것만, 용어 풀이 포함)
+  7) 대운의 흐름 (대운이 무엇인지 먼저 쉽게 설명한 뒤, 방향과 전체 흐름, 특히 현재 대운을 짚어주기)
+  8) 올해 세운
+  9) 애정운 · 재물운 · 직업/진로운 (십성·용신 근거 명시)
+  10) 총평 및 조언
+- 각 항목에서 어떤 데이터에 근거했는지 자연스럽게 문장에 드러내세요.
+- 전체 분량은 1600~2200자 내외로, 너무 축약하지 말고 충분히 자세하게 작성하세요.`;
 
   const result = streamText({
     model: "anthropic/claude-sonnet-5",
