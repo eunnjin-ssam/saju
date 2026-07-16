@@ -1,7 +1,6 @@
 import { streamText } from "ai";
 import { calculateSaju } from "@/lib/saju/calculate";
-import { pillarLabel, STEM_ELEMENT, BRANCH_ELEMENT, BRANCH_ANIMAL, Pillar } from "@/lib/saju/constants";
-import { getTenGod, TEN_GOD_MEANING } from "@/lib/saju/tenGods";
+import { buildSajuPromptContext, SAJU_GROUNDING_RULES } from "@/lib/saju/promptContext";
 
 export const runtime = "nodejs";
 
@@ -23,61 +22,25 @@ export async function POST(req: Request) {
   }
 
   const saju = calculateSaju({ date: body.date, time: body.time });
-  const pillars: { label: string; pillar: Pillar }[] = [
-    { label: "년주", pillar: saju.year },
-    { label: "월주", pillar: saju.month },
-    { label: "일주", pillar: saju.day },
-    { label: "시주", pillar: saju.hour },
-  ];
-  const dayStem = saju.day.stem;
-
-  const pillarDescription = pillars
-    .map(({ label, pillar }) => {
-      const isDayPillar = label === "일주";
-      const tenGodNote = isDayPillar ? "일간(본인 기준점, 십성 없음)" : `십성(천간 기준): ${getTenGod(dayStem, pillar.stem)}`;
-      return `${label}: ${pillarLabel(pillar)} — 천간 ${pillar.stem}(${STEM_ELEMENT[pillar.stem]}), 지지 ${pillar.branch}(${BRANCH_ELEMENT[pillar.branch]}/${BRANCH_ANIMAL[pillar.branch]}) — ${tenGodNote}`;
-    })
-    .join("\n");
-
-  const elementCounts: Record<string, number> = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
-  for (const { pillar } of pillars) {
-    elementCounts[STEM_ELEMENT[pillar.stem]]++;
-    elementCounts[BRANCH_ELEMENT[pillar.branch]]++;
-  }
-  const elementSummary = Object.entries(elementCounts)
-    .map(([el, count]) => `${el} ${count}개`)
-    .join(", ");
-
-  const tenGodMeaningsUsed = Array.from(
-    new Set(pillars.filter((p) => p.label !== "일주").map((p) => getTenGod(dayStem, p.pillar.stem)))
-  )
-    .map((tg) => `${tg}: ${TEN_GOD_MEANING[tg]}`)
-    .join("\n");
-
-  const genderText = body.gender === "male" ? "남성" : body.gender === "female" ? "여성" : "미상";
-  const nameText = body.name?.trim() || "이름 미상";
+  const ctx = buildSajuPromptContext(saju, body.name, body.gender);
 
   const prompt = `당신은 사주명리학 해설가입니다. 아래는 이미 정확히 계산이 끝난 사주 데이터입니다. 반드시 이 데이터에 근거해서만 해석하고, 데이터에 없는 내용은 절대로 지어내지 마세요.
 
 [의뢰인 정보]
-이름: ${nameText}
-성별: ${genderText}
+이름: ${ctx.nameText}
+성별: ${ctx.genderText}
 생년월일시(양력, 한국시간): ${body.date} ${body.time}
 
 [사주 네 기둥 — 이미 계산 완료, 재계산 금지, 그대로 인용]
-${pillarDescription}
+${ctx.pillarDescription}
 
 [오행 분포 — 이미 계산 완료]
-${elementSummary}
+${ctx.elementSummary}
 
 [이번 사주에 나타난 십성과 그 의미 — 명리학의 표준 정의, 이 범위 내에서만 서술]
-${tenGodMeaningsUsed}
+${ctx.tenGodMeaningsUsed}
 
-[절대 규칙]
-1. 위에 주어지지 않은 정보(대운, 세운, 신살, 지장간 세부, 궁합, 택일 등)는 계산되지 않았으므로 절대 언급하거나 추정하지 마세요.
-2. 성격·애정운·재물운·직업운 서술은 반드시 위에 제시된 오행 분포와 십성에 근거해서만 쓰세요. 근거 없는 일반적 fortune-telling 문구를 지어내지 마세요.
-3. 특정 사건("몇 살에 결혼한다", "언제 돈을 번다" 등)을 단정하지 마세요. 명리학 이론상의 '경향'으로만 서술하세요.
-4. 미신적으로 겁을 주거나 불행을 단정하는 표현은 쓰지 마세요.
+${SAJU_GROUNDING_RULES}
 
 [작성 지침]
 - 아래 순서로 마크다운 소제목(##)을 사용해 작성하세요: 1) 사주 개요 2) 성격과 기질(십성 근거 명시) 3) 오행 균형 4) 애정운(십성 근거 명시) 5) 재물운(십성 근거 명시) 6) 직업/진로운(십성 근거 명시) 7) 총평 및 조언

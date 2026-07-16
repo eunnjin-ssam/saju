@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { calculateSaju, SajuResult } from "@/lib/saju/calculate";
 import { BRANCH_ANIMAL, BRANCH_ELEMENT, Pillar, STEM_ELEMENT } from "@/lib/saju/constants";
 import { getTenGod } from "@/lib/saju/tenGods";
+import SajuChat from "./SajuChat";
 
 const PILLAR_LABELS: { key: keyof Pick<SajuResult, "year" | "month" | "day" | "hour">; label: string }[] = [
   { key: "year", label: "년주" },
@@ -43,6 +44,9 @@ export default function SajuForm() {
   const [interpretation, setInterpretation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<{ date: string; time: string; name: string; gender: "male" | "female" } | null>(
+    null
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,6 +60,7 @@ export default function SajuForm() {
     const result = calculateSaju({ date, time });
     setSaju(result);
     setInterpretation("");
+    setSubmitted({ date, time, name, gender });
     setLoading(true);
 
     try {
@@ -198,6 +203,16 @@ export default function SajuForm() {
               <p className="text-sm text-neutral-400">{loading ? "AI가 사주를 풀이하고 있어요..." : ""}</p>
             )}
           </div>
+
+          {submitted && !loading && interpretation && (
+            <SajuChat
+              key={`${submitted.date}-${submitted.time}-${submitted.name}-${submitted.gender}`}
+              date={submitted.date}
+              time={submitted.time}
+              name={submitted.name}
+              gender={submitted.gender}
+            />
+          )}
         </section>
       )}
     </div>
