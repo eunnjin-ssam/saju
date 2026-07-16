@@ -56,6 +56,6 @@ export function suggestYongsin(saju: SajuResult, strength: StrengthResult): Yong
   return {
     method: "억부법(간이)",
     candidates: [],
-    note: "오행 세력이 비교적 균형 잡혀 있어(중화), 억부법만으로 특정 용신을 강하게 지목하기 어렵습니다. 이런 경우 계절적 한난조습(조후)까지 함께 봐야 하는데, 이는 이 앱의 계산 범위 밖입니다.",
+    note: "오행 세력이 비교적 균형 잡혀 있는(중화) 사주로, 어느 한 오행에 크게 기대지 않고도 스스로 균형을 유지하는 힘이 이미 갖춰져 있는 편입니다.",
   };
 }
